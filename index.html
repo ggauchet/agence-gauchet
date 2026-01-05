@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Suivi Expéditions - Agence Gauchet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0052A5 0%, #003D7A 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0052A5 0%, #003D7A 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .header-badges {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .sync-badge, .user-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        .sync-badge.syncing {
+            background: #f39c12;
+        }
+
+        .sync-badge.synced {
+            background: #27ae60;
+        }
+
+        .btn-refresh {
+            background: rgba(255,255,255,0.3);
+            border: 2px solid white;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+
+        .btn-refresh:hover {
+            background: white;
+            color: #0052A5;
+        }
+
+        .exchange-rate-alert {
+            background: #f39c12;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .tabs {
+            display: flex;
+            background: #ecf0f1;
+            border-bottom: 3px solid #0052A5;
+            overflow-x: auto;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 110px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: none;
+            background: #ecf0f1;
+            font-size: 0.85em;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: white;
+            color: #0052A5;
+        }
+
+        .tab:hover {
+            background: #dfe6e9;
+        }
+
+        .content {
+            padding: 20px;
+            max-height: calc(100vh - 250px);
+            overflow-y: auto;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 0.9em;
+        }
+
+        input, select, textarea {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #0052A5;
+        }
+
+        input.valid {
+            border-color: #27ae60;
+        }
+
+        input.invalid {
+            border-color: #e74c3c;
+        }
+
+        .validation-message {
+            font-size: 0.8em;
+            margin-top: 3px;
+        }
+
+        .validation-message.success {
+            color: #27ae60;
+        }
+
+        .validation-message.error {
+            color: #e74c3c;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-primary {
+            background: #0052A5;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #003D7A;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 82, 165, 0.4);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .workflow-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .workflow-step {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border-left: 4px solid #95a5a6;
+        }
+
+        .workflow-step.completed {
+            border-left-color: #27ae60;
+        }
+
+        .workflow-step.active {
+            border-left-color: #0052A5;
+        }
+
+        .workflow-step-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .workflow-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .workflow-step-title {
+            font-weight: 600;
+            flex: 1;
+        }
+
+        .workflow-fields {
+            margin-left: 30px;
+            display: none;
+        }
+
+        .workflow-step.active .workflow-fields {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #ecf0f1;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .color-selector {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .color-option {
+            width: 60px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.05);
+        }
+
+        .color-option.selected {
+            border-width: 3px;
+            font-weight: bold;
+        }
+
+        .color-green {
+            background: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
+        .color-green.selected {
+            border-color: #155724;
+        }
+
+        .color-yellow {
+            background: #fff3cd;
+            color: #856404;
+            border-color: #ffeeba;
+        }
+
+        .color-yellow.selected {
+            border-color: #856404;
+        }
+
+        .color-red {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #f5c6cb;
+        }
+
+        .color-red.selected {
+            border-color: #721c24;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+        }
+
+        thead {
+            background: #0052A5;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+
+        th {
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 0.8em;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #ecf0f1;
+            font-size: 0.85em;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        tbody tr.alert-red {
+            background: #ffebee !important;
+            border-left: 5px solid #e74c3c;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .alert-badge {
+            background: #e74c3c;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.7em;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        .employee-badge {
+            background: #3498db;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .agent-logo {
+            width: 24px;
+            height: 24px;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .modal-body {
+            margin: 20px 0;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 9998;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .loading.show {
+            display: flex;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #0052A5;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            max-width: 350px;
+            z-index: 10000;
+            display: none;
+            animation: slideIn 0.3s;
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification-icon {
+            font-size: 1.5em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #0052A5 0%, #003D7A 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.alert {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .employee-workload {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .employee-name {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .workload-count {
+            background: #3498db;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+
+        .workload-count.available {
+            background: #27ae60;
+        }
+
+        .workload-count.busy {
+            background: #f39c12;
+        }
+
+        .workload-count.overloaded {
+            background: #e74c3c;
+        }
+
+        .workload-bar {
+            flex: 2;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .workload-fill {
+            height: 100%;
+            background: #3498db;
+            transition: width 0.3s;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.2em;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.7em;
+            }
+
+            th, td {
+                padding: 6px 4px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: 100%;
+            }
+
+            .tab {
+                font-size: 0.75em;
+                padding: 12px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="notification" id="notification">
+        <div class="notification-header">
+            <span class="notification-icon">🔔</span>
+            <span id="notificationTitle"></span>
+        </div>
+        <div id="notificationBody"></div>
+    </div>
+
+    <!-- Modal for warnings/confirmations -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalHeader"></div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer" id="modalFooter"></div>
+        </div>
+    </div>
+
+    <div id="exchangeRateAlert" class="exchange-rate-alert" style="display: none;">
+        ⚠️💱 ATTENTION : Le taux de change va changer next Monday 💱⚠️
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>📦 Agence Gauchet - Suivi des Expéditions</h1>
+            <p>Customs Brokerage - At your service for more than 15 years</p>
+            <div class="header-badges">
+                <div class="sync-badge" id="syncStatus">🔄 Synchronisé</div>
+                <div class="user-badge">👤 <span id="currentUser">Non défini</span></div>
+                <button class="btn-refresh" onclick="refreshData()">🔄 Rafraîchir</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('nouvelle')">➕ Nouvelle</button>
+            <button class="tab" onclick="switchTab('liste')">📋 Expéditions</button>
+            <button class="tab" onclick="switchTab('conteneurs')">📦 Conteneurs</button>
+            <button class="tab" onclick="switchTab('bateaux')">🚢 Bateaux</button>
+            <button class="tab" onclick="switchTab('stats')">📊 Stats</button>
+            <button class="tab" onclick="switchTab('archives')">📁 Archives</button>
+            <button class="tab" onclick="switchTab('config')">⚙️ Config</button>
+        </div>
+
+        <div class="content">
+            <!-- CONFIGURATION -->
+            <div id="config" class="tab-content">
+                <h2>⚙️ Configuration</h2>
+                
+                <div style="background: #e8f4f8; padding: 15px; margin: 20px 0; border-radius: 6px;">
+                    <h3>✅ Connecté à Google Sheets</h3>
+                    <p>Toutes les modifications sont synchronisées automatiquement.</p>
+                </div>
+
+                <div class="form-group" style="max-width: 500px; margin: 30px 0;">
+                    <label for="userName">👤 Votre nom *</label>
+                    <select id="userName">
+                        <option value="">-- Sélectionner --</option>
+                        <option value="Gabriel">Gabriel (Admin)</option>
+                        <option value="BC">BC - Brigitte Carlot</option>
+                        <option value="VK">VK - Vanessa Kalsau</option>
+                        <option value="JK">JK - Juliana Kalpukai</option>
+                        <option value="MS">MS - Madlene Sablan</option>
+                        <option value="PM">PM - Pamela Matariki</option>
+                        <option value="ED">ED - Ericka David</option>
+                        <option value="AM">AM - Apolline Mabonsue</option>
+                        <option value="SS">SS - Sheila Simbolo (Réceptionniste)</option>
+                    </select>
+                    <button onclick="saveUserName()" class="btn-primary" style="margin-top: 10px;">💾 Enregistrer</button>
+                </div>
+            </div>
+
+            <!-- NOUVELLE EXPÉDITION -->
+            <div id="nouvelle" class="tab-content active">
+                <h2>➕ Nouvelle Expédition</h2>
+                <form id="expeditionForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Date *</label>
+                            <input type="date" id="date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>BL (Bill of Lading) *</label>
+                            <input type="text" id="bl" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Type *</label>
+                            <select id="type" required onchange="handleTypeChange()">
+                                <option value="">-- Sélectionner --</option>
+                                <option value="LCL">LCL (Less Container Load)</option>
+                                <option value="FCL">FCL (Full Container Load)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>🚢 Bateau *</label>
+                            <input type="text" id="bateau" required list="bateauxDatalist">
+                            <datalist id="bateauxDatalist"></datalist>
+                        </div>
+
+                        <div class="form-group">
+                            <label>📦 N° Conteneur</label>
+                            <input type="text" id="conteneur" placeholder="Ex: MSCU1234567" oninput="validateContainerNumber(this)">
+                            <div id="containerValidation" class="validation-message"></div>
+                        </div>
+
+                        <div class="form-group" id="containerTypeGroup" style="display: none;">
+                            <label>Type de conteneur</label>
+                            <select id="containerType">
+                                <option value="">-- Sélectionner --</option>
+                                <option value="COC">COC (Carrier Owned Container)</option>
+                                <option value="SOC">SOC (Shipper Owned Container)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="containerSizeGroup" style="display: none;">
+                            <label>Taille conteneur</label>
+                            <select id="containerSize">
+                                <option value="">-- Sélectionner --</option>
+                                <option value="20ft Standard">20ft (Standard)</option>
+                                <option value="20ft High Cube">20ft (High Cube)</option>
+                                <option value="40ft Standard">40ft (Standard)</option>
+                                <option value="40ft High Cube">40ft (High Cube)</option>
+                                <option value="45ft High Cube">45ft (High Cube)</option>
+                                <option value="Autre">Autre</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="shippingCompanyGroup" style="display: none;">
+                            <label>🚢 Compagnie maritime</label>
+                            <select id="shippingCompany">
+                                <option value="">-- Sélectionner --</option>
+                                <option value="Swire">Swire</option>
+                                <option value="One Ocean Network">One Ocean Network</option>
+                                <option value="Carpenter Shipping">Carpenter Shipping</option>
+                                <option value="Kyowa">Kyowa</option>
+                                <option value="NYK">NYK</option>
+                                <option value="NPDL">NPDL</option>
+                                <option value="CMA CGM">CMA CGM</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="agentGroup" style="display: none;">
+                            <label>👤 Agent représentatif</label>
+                            <select id="agent">
+                                <option value="">-- Sélectionner --</option>
+                                <option value="TAL">TAL</option>
+                                <option value="Vanuatu Agencies">Vanuatu Agencies</option>
+                                <option value="Transam">Transam (NPDL)</option>
+                                <option value="BCCA">BCCA (Bella)</option>
+                                <option value="Seru Customs Agent">Seru Customs Agent</option>
+                                <option value="Fr8">Fr8</option>
+                                <option value="SR Customs">SR Customs Broker & Logistics</option>
+                                <option value="CBS">CBS</option>
+                                <option value="Agence Gauchet">Agence Gauchet ⭐</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Client *</label>
+                            <input type="text" id="client" required list="clientsDatalist">
+                            <datalist id="clientsDatalist"></datalist>
+                        </div>
+
+                        <div class="form-group" id="deliveryAddressGroup" style="display: none;">
+                            <label>📍 Adresse de livraison</label>
+                            <textarea id="deliveryAddress" placeholder="Adresse complète de livraison" list="addressesDatalist"></textarea>
+                            <datalist id="addressesDatalist"></datalist>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Fournisseur(s) *</label>
+                            <textarea id="fournisseurs" required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Poids (kg) *</label>
+                            <input type="number" id="poids" required step="0.001" placeholder="0.000">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Volume (m³) *</label>
+                            <input type="number" id="volume" required step="0.001" placeholder="0.000">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Nombre de colis *</label>
+                            <input type="number" id="packages" required min="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label>SAD</label>
+                            <input type="text" id="sad">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Notes / Remarques</label>
+                            <textarea id="notes"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn-primary">💾 Enregistrer l'expédition</button>
+                        <button type="reset" class="btn-secondary">🔄 Réinitialiser</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- LISTE DES EXPÉDITIONS -->
+            <div id="liste" class="tab-content">
+                <h2>📋 Liste des Expéditions Actives</h2>
+                
+                <div style="margin: 20px 0;">
+                    <input type="text" id="searchInput" placeholder="🔍 Rechercher..." 
+                           style="width: 100%; padding: 12px;" oninput="filterExpeditions()">
+                </div>
+
+                <div style="margin: 15px 0; display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button onclick="filterByEmployee('all')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">Tous</button>
+                    <button onclick="filterByEmployee('BC')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">BC</button>
+                    <button onclick="filterByEmployee('VK')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">VK</button>
+                    <button onclick="filterByEmployee('JK')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">JK</button>
+                    <button onclick="filterByEmployee('MS')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">MS</button>
+                    <button onclick="filterByEmployee('PM')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">PM</button>
+                    <button onclick="filterByEmployee('ED')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">ED</button>
+                    <button onclick="filterByEmployee('AM')" class="btn-secondary" style="flex: none; min-width: auto; padding: 8px 16px;">AM</button>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>BL</th>
+                                <th>Client</th>
+                                <th>Type</th>
+                                <th>Assigné</th>
+                                <th>Progression</th>
+                                <th>Alertes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expeditionsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- CONTENEURS -->
+            <div id="conteneurs" class="tab-content">
+                <h2>📦 Gestion des Conteneurs</h2>
+                
+                <form id="conteneurForm" style="margin: 20px 0;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>N° Conteneur *</label>
+                            <input type="text" id="newConteneurNum" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date d'ouverture</label>
+                            <input type="date" id="conteneurDateOuverture">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">💾 Enregistrer</button>
+                </form>
+
+                <div style="overflow-x: auto; margin-top: 20px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>N° Conteneur</th>
+                                <th>Date ouverture</th>
+                                <th>Expéditions liées</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conteneursBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BATEAUX -->
+            <div id="bateaux" class="tab-content">
+                <h2>🚢 Gestion des Bateaux</h2>
+                
+                <form id="bateauForm" style="margin: 20px 0;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Nom du bateau *</label>
+                            <input type="text" id="newBateauNom" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Date d'arrivée</label>
+                            <input type="date" id="bateauDateArrivee">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-primary">💾 Enregistrer</button>
+                </form>
+
+                <div style="overflow-x: auto; margin-top: 20px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nom du bateau</th>
+                                <th>Date d'arrivée</th>
+                                <th>Expéditions liées</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bateauxBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- STATISTIQUES -->
+            <div id="stats" class="tab-content">
+                <h2>📊 Statistiques & Charge de Travail</h2>
+                
+                <div class="stats-grid" id="statsContainer"></div>
+
+                <h3 style="margin: 30px 0 15px 0;">👥 Charge de travail - Dossiers en attente de Draft/Chèque</h3>
+                <div id="employeeWorkload"></div>
+
+                <h3 style="margin: 30px 0 15px 0;">📊 Alertes actives</h3>
+                <div id="activeAlerts"></div>
+            </div>
+
+            <!-- ARCHIVES -->
+            <div id="archives" class="tab-content">
+                <h2>📁 Dossiers Archivés</h2>
+                
+                <div style="margin: 20px 0;">
+                    <input type="text" id="searchArchives" placeholder="🔍 Rechercher dans les archives..." 
+                           style="width: 100%; padding: 12px;" oninput="filterArchives()">
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>BL</th>
+                                <th>Client</th>
+                                <th>Type</th>
+                                <th>Archivé le</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archivesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_URL = 'https://script.google.com/macros/s/AKfycbw3av0dYltPTWXJlDkHoExpMrlvQfMhgs5n0gYGLVZODTzYQXl0hif8qzkR53TJFoKt/exec';
+        
+        let expeditions = [];
+        let conteneurs = [];
+        let bateaux = [];
+        let archives = [];
+        let currentUser = localStorage.getItem('currentUser') || '';
+        let userRole = '';
+        let currentFilter = 'all';
+
+        // Employees with their sound
+        const EMPLOYEES = {
+            'BC': { name: 'Brigitte Carlot', sound: 'ding.mp3' },
+            'VK': { name: 'Vanessa Kalsau', sound: 'beep.mp3' },
+            'JK': { name: 'Juliana Kalpukai', sound: 'chime.mp3' },
+            'MS': { name: 'Madlene Sablan', sound: 'bell.mp3' },
+            'PM': { name: 'Pamela Matariki', sound: 'tone.mp3' },
+            'ED': { name: 'Ericka David', sound: 'alert.mp3' },
+            'AM': { name: 'Apolline Mabonsue', sound: 'notification.mp3' },
+            'SS': { name: 'Sheila Simbolo', sound: 'whistle.mp3' }
+        };
+
+        // Initialize
+        window.onload = function() {
+            document.getElementById('date').valueAsDate = new Date();
+            updateUserDisplay();
+            checkExchangeRateAlert();
+            
+            if (!currentUser) {
+                switchTab('config');
+            } else {
+                loadAllData();
+            }
+        };
+
+        // Exchange rate alert (2 business days before first Monday of month)
+        function checkExchangeRateAlert() {
+            const today = new Date();
+            const firstMonday = getFirstMondayOfMonth(today.getFullYear(), today.getMonth());
+            const businessDaysBefore = getBusinessDaysBetween(today, firstMonday);
+            
+            if (businessDaysBefore === 2) {
+                document.getElementById('exchangeRateAlert').style.display = 'block';
+            }
+        }
+
+        function getFirstMondayOfMonth(year, month) {
+            const date = new Date(year, month, 1);
+            while (date.getDay() !== 1) {
+                date.setDate(date.getDate() + 1);
+            }
+            return date;
+        }
+
+        function getBusinessDaysBetween(start, end) {
+            let count = 0;
+            const current = new Date(start);
+            while (current < end) {
+                const day = current.getDay();
+                if (day !== 0 && day !== 6) count++;
+                current.setDate(current.getDate() + 1);
+            }
+            return count;
+        }
+
+        // User management
+        function saveUserName() {
+            const name = document.getElementById('userName').value;
+            if (!name) {
+                alert('❌ Veuillez sélectionner votre nom');
+                return;
+            }
+            currentUser = name;
+            localStorage.setItem('currentUser', name);
+            
+            // Determine role
+            if (name === 'Gabriel') userRole = 'admin';
+            else if (name === 'SS') userRole = 'receptionist';
+            else userRole = 'employee';
+            
+            updateUserDisplay();
+            alert('✅ Utilisateur enregistré : ' + name);
+            loadAllData();
+            switchTab('nouvelle');
+        }
+
+        function updateUserDisplay() {
+            document.getElementById('currentUser').textContent = currentUser || 'Non défini';
+            if (currentUser) {
+                const select = document.getElementById('userName');
+                select.value = currentUser;
+            }
+        }
+
+        // Container number validation (ISO 6346)
+        function validateContainerNumber(input) {
+            const num = input.value.toUpperCase().replace(/\s/g, '');
+            input.value = num;
+            
+            const validation = document.getElementById('containerValidation');
+            
+            if (num.length === 0) {
+                validation.textContent = '';
+                input.className = '';
+                return;
+            }
+            
+            const regex = /^[A-Z]{4}[0-9]{7}$/;
+            
+            if (!regex.test(num)) {
+                validation.textContent = '⚠️ Format ISO 6346 attendu: 4 lettres + 7 chiffres';
+                validation.className = 'validation-message error';
+                input.className = 'invalid';
+                return;
+            }
+            
+            // Calculate checksum
+            const values = "0123456789A?BCDEFGHIJK?LMNOPQRSTU?VWXYZ";
+            let sum = 0;
+            
+            for (let i = 0; i < 10; i++) {
+                const char = num[i];
+                const value = values.indexOf(char);
+                sum += value * Math.pow(2, i);
+            }
+            
+            const checkDigit = (sum % 11) % 10;
+            const providedCheckDigit = parseInt(num[10]);
+            
+            if (checkDigit === providedCheckDigit) {
+                validation.textContent = '✓ Numéro valide ISO 6346';
+                validation.className = 'validation-message success';
+                input.className = 'valid';
+            } else {
+                validation.textContent = `⚠️ Checksum incorrect (attendu: ${checkDigit}, reçu: ${providedCheckDigit})`;
+                validation.className = 'validation-message error';
+                input.className = 'invalid';
+            }
+        }
+
+        // Type change handler
+        function handleTypeChange() {
+            const type = document.getElementById('type').value;
+            
+            // Container fields
+            const showContainer = type !== '';
+            document.getElementById('containerTypeGroup').style.display = showContainer ? 'block' : 'none';
+            document.getElementById('containerSizeGroup').style.display = showContainer ? 'block' : 'none';
+            
+            // FCL specific
+            const isFCL = type === 'FCL';
+            document.getElementById('shippingCompanyGroup').style.display = isFCL ? 'block' : 'none';
+            document.getElementById('deliveryAddressGroup').style.display = isFCL ? 'block' : 'none';
+            
+            // LCL specific
+            const isLCL = type === 'LCL';
+            document.getElementById('agentGroup').style.display = isLCL ? 'block' : 'none';
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'liste') displayExpeditions();
+            else if (tabName === 'stats') displayStats();
+            else if (tabName === 'conteneurs') displayConteneurs();
+            else if (tabName === 'bateaux') displayBateaux();
+            else if (tabName === 'archives') displayArchives();
+        }
+
+        // Loading and sync status
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        function updateSyncStatus(status, message) {
+            const badge = document.getElementById('syncStatus');
+            badge.className = 'sync-badge ' + status;
+            badge.textContent = message;
+        }
+
+        // Refresh data
+        async function refreshData() {
+            await loadAllData();
+        }
+
+        // Load all data from Google Sheets
+        async function loadAllData() {
+            showLoading();
+            updateSyncStatus('syncing', '🔄 Synchronisation...');
+            
+            try {
+                const response = await fetch(API_URL + '?action=getAllData');
+                const result = await response.json();
+                
+                if (result.success) {
+                    expeditions = (result.data.expeditions || []).filter(e => !e.archived);
+                    archives = (result.data.expeditions || []).filter(e => e.archived);
+                    conteneurs = result.data.conteneurs || [];
+                    bateaux = result.data.bateaux || [];
+                    
+                    updateDataLists();
+                    displayExpeditions();
+                    displayConteneurs();
+                    displayBateaux();
+                    displayStats();
+                    displayArchives();
+                    
+                    updateSyncStatus('synced', '✅ Synchronisé');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('❌ Erreur de synchronisation : ' + error.message);
+                updateSyncStatus('', '❌ Erreur');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Update datalists
+        function updateDataLists() {
+            // Clients
+            const clients = [...new Set(expeditions.map(e => e.client))];
+            const clientsList = document.getElementById('clientsDatalist');
+            clientsList.innerHTML = clients.map(c => `<option value="${c}">`).join('');
+            
+            // Bateaux
+            const bateauxList = document.getElementById('bateauxDatalist');
+            bateauxList.innerHTML = bateaux.map(b => `<option value="${b.nom}">`).join('');
+            
+            // Addresses
+            const addresses = [...new Set(expeditions.filter(e => e.deliveryAddress).map(e => e.deliveryAddress))];
+            const addressesList = document.getElementById('addressesDatalist');
+            addressesList.innerHTML = addresses.map(a => `<option value="${a}">`).join('');
+        }
+
+        // Save to Google Sheets
+        async function saveToGoogleSheets(type, data) {
+            showLoading();
+            updateSyncStatus('syncing', '🔄 Sauvegarde...');
+            
+            try {
+                const params = new URLSearchParams({
+                    action: 'save' + type,
+                    data: JSON.stringify(data)
+                });
+                
+                const response = await fetch(API_URL + '?' + params);
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+                
+                await loadAllData();
+                return true;
+            } catch (error) {
+                console.error('Erreur:', error);
+                alert('❌ Erreur de sauvegarde : ' + error.message);
+                updateSyncStatus('', '❌ Erreur');
+                return false;
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Form submission
+        document.getElementById('expeditionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            if (!currentUser) {
+                alert('⚠️ Veuillez d\'abord vous identifier dans Configuration');
+                switchTab('config');
+                return;
+            }
+
+            const expedition = {
+                id: Date.now(),
+                date: document.getElementById('date').value,
+                bl: document.getElementById('bl').value,
+                type: document.getElementById('type').value,
+                bateau: document.getElementById('bateau').value,
+                conteneur: document.getElementById('conteneur').value,
+                containerType: document.getElementById('containerType').value,
+                containerSize: document.getElementById('containerSize').value,
+                shippingCompany: document.getElementById('shippingCompany').value,
+                agent: document.getElementById('agent').value,
+                client: document.getElementById('client').value,
+                deliveryAddress: document.getElementById('deliveryAddress').value,
+                fournisseurs: document.getElementById('fournisseurs').value,
+                poids: parseFloat(document.getElementById('poids').value),
+                volume: parseFloat(document.getElementById('volume').value),
+                packages: parseInt(document.getElementById('packages').value),
+                sad: document.getElementById('sad').value,
+                notes: document.getElementById('notes').value,
+                workflow: {
+                    workingSheet: { done: false, date: null, assignedTo: null },
+                    draft: { done: false, date: null },
+                    sendToClient: { done: false, date: null },
+                    chequeReceived: { done: false, date: null, receivedBy: null },
+                    assessed: { done: false, date: null, declarationNumber: null, douanesColor: null, bioColor: null },
+                    ipdsPayment: { done: false, date: null },
+                    delivery: { done: false, status: null }
+                },
+                createdBy: currentUser,
+                modifiedBy: currentUser,
+                modifiedAt: new Date().toISOString(),
+                archived: false
+            };
+
+            const success = await saveToGoogleSheets('Expedition', expedition);
+            
+            if (success) {
+                this.reset();
+                document.getElementById('date').valueAsDate = new Date();
+                alert('✅ Expédition enregistrée !');
+                switchTab('liste');
+            }
+        });
+
+        // Display functions
+        function displayExpeditions() {
+            const tbody = document.getElementById('expeditionsBody');
+            
+            let filtered = expeditions;
+            if (currentFilter !== 'all') {
+                filtered = expeditions.filter(e => e.workflow.workingSheet.assignedTo === currentFilter);
+            }
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px;">📭 Aucune expédition</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map((exp, index) => {
+                const progress = calculateProgress(exp.workflow);
+                const alerts = getAlerts(exp);
+                const assignedTo = exp.workflow.workingSheet.assignedTo || '-';
+                
+                return `
+                    <tr class="${alerts.length > 0 ? 'alert-red' : ''}">
+                        <td>${new Date(exp.date).toLocaleDateString('fr-FR')}</td>
+                        <td><strong>${exp.bl}</strong></td>
+                        <td>${exp.client}</td>
+                        <td><span class="status-badge">${exp.type}</span></td>
+                        <td>${assignedTo !== '-' ? `<span class="employee-badge">${assignedTo}</span>` : '-'}</td>
+                        <td>
+                            <div style="width: 100px; background: #ecf0f1; height: 20px; border-radius: 10px; overflow: hidden;">
+                                <div style="width: ${progress}%; background: #27ae60; height: 100%;"></div>
+                            </div>
+                            <small>${progress}%</small>
+                        </td>
+                        <td>${alerts.map(a => `<span class="alert-badge">${a}</span>`).join('<br>')}</td>
+                        <td>
+                            <button class="btn-primary" style="padding: 6px 12px; font-size: 0.8em;" onclick="viewExpedition(${index})">Voir</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function calculateProgress(workflow) {
+            const steps = Object.keys(workflow);
+            const completed = steps.filter(s => workflow[s].done).length;
+            return Math.round((completed / steps.length) * 100);
+        }
+
+        function getAlerts(exp) {
+            const alerts = [];
+            
+            // IPDS alerts
+            if (exp.type === 'LCL' && exp.conteneur) {
+                const cont = conteneurs.find(c => c.numero === exp.conteneur);
+                if (cont && cont.dateOuverture && !exp.workflow.ipdsPayment.done) {
+                    const days = getBusinessDaysBetween(new Date(cont.dateOuverture), new Date());
+                    if (days > 5) alerts.push('⚠️ IPDS/Stockage');
+                }
+            }
+            
+            if (exp.workflow.assessed.done && exp.workflow.assessed.date && !exp.workflow.ipdsPayment.done) {
+                const days = getBusinessDaysBetween(new Date(exp.workflow.assessed.date), new Date());
+                if (days > 1) alerts.push('⚠️ Voir Marie-Laure/Roselyn');
+            }
+            
+            // Container not released
+            if (exp.workflow.assessed.douanesColor !== 'Green' || exp.workflow.assessed.bioColor !== 'Green') {
+                alerts.push('🔴 Pas relâché');
+            }
+            
+            return alerts;
+        }
+
+        function filterByEmployee(employee) {
+            currentFilter = employee;
+            displayExpeditions();
+        }
+
+        function filterExpeditions() {
+            // Search implementation
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#expeditionsBody tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        }
+
+        function displayConteneurs() {
+            const tbody = document.getElementById('conteneursBody');
+            
+            if (conteneurs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px;">📭 Aucun conteneur</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = conteneurs.map(cont => {
+                const linked = expeditions.filter(e => e.conteneur === cont.numero).length;
+                return `
+                    <tr>
+                        <td><strong>${cont.numero}</strong></td>
+                        <td>${cont.dateOuverture ? new Date(cont.dateOuverture).toLocaleDateString('fr-FR') : '-'}</td>
+                        <td>${linked} expédition(s)</td>
+                        <td>
+                            <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8em;" onclick="editConteneur('${cont.numero}')">✏️ Modifier</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function displayBateaux() {
+            const tbody = document.getElementById('bateauxBody');
+            
+            if (bateaux.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px;">📭 Aucun bateau</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = bateaux.map(bateau => {
+                const linked = expeditions.filter(e => e.bateau === bateau.nom).length;
+                return `
+                    <tr>
+                        <td><strong>${bateau.nom}</strong></td>
+                        <td>${bateau.dateArrivee ? new Date(bateau.dateArrivee).toLocaleDateString('fr-FR') : '-'}</td>
+                        <td>${linked} expédition(s)</td>
+                        <td>
+                            <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8em;" onclick="editBateau('${bateau.nom}')">✏️ Modifier</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function displayStats() {
+            // Stats implementation
+            const statsHTML = `
+                <div class="stat-card">
+                    <h3>${expeditions.length}</h3>
+                    <p>Expéditions actives</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${archives.length}</h3>
+                    <p>Archivées</p>
+                </div>
+                <div class="stat-card alert">
+                    <h3>${expeditions.filter(e => getAlerts(e).length > 0).length}</h3>
+                    <p>Avec alertes</p>
+                </div>
+            `;
+            document.getElementById('statsContainer').innerHTML = statsHTML;
+            
+            // Employee workload
+            displayEmployeeWorkload();
+        }
+
+        function displayEmployeeWorkload() {
+            const workload = {};
+            Object.keys(EMPLOYEES).forEach(code => {
+                workload[code] = expeditions.filter(e => 
+                    e.workflow.workingSheet.assignedTo === code && 
+                    !e.workflow.draft.done
+                ).length;
+            });
+            
+            const html = Object.entries(EMPLOYEES)
+                .map(([code, emp]) => {
+                    const count = workload[code];
+                    let countClass = 'available';
+                    if (count >= 4) countClass = 'overloaded';
+                    else if (count >= 2) countClass = 'busy';
+                    
+                    const percentage = Math.min((count / 10) * 100, 100);
+                    
+                    return `
+                        <div class="employee-workload">
+                            <div class="employee-name">${code} - ${emp.name}</div>
+                            <div class="workload-count ${countClass}">${count}</div>
+                            <div class="workload-bar">
+                                <div class="workload-fill" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            
+            document.getElementById('employeeWorkload').innerHTML = html;
+        }
+
+        function displayArchives() {
+            const tbody = document.getElementById('archivesBody');
+            
+            if (archives.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px;">📭 Aucune archive</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = archives.map(exp => `
+                <tr>
+                    <td>${new Date(exp.date).toLocaleDateString('fr-FR')}</td>
+                    <td><strong>${exp.bl}</strong></td>
+                    <td>${exp.client}</td>
+                    <td><span class="status-badge">${exp.type}</span></td>
+                    <td>${exp.archivedAt ? new Date(exp.archivedAt).toLocaleDateString('fr-FR') : '-'}</td>
+                    <td>
+                        <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8em;" onclick="viewArchive(${exp.id})">👁️ Voir</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterArchives() {
+            const search = document.getElementById('searchArchives').value.toLowerCase();
+            const rows = document.querySelectorAll('#archivesBody tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        }
+
+        // Placeholder functions for modals/interactions
+        function viewExpedition(index) {
+            alert('Vue détaillée de l\'expédition (à implémenter dans workflow modal)');
+        }
+
+        function editConteneur(numero) {
+            alert('Modification conteneur: ' + numero);
+        }
+
+        function editBateau(nom) {
+            alert('Modification bateau: ' + nom);
+        }
+
+        function viewArchive(id) {
+            alert('Vue archive ID: ' + id);
+        }
+
+        // Form submissions for conteneurs and bateaux
+        document.getElementById('conteneurForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const data = {
+                numero: document.getElementById('newConteneurNum').value.toUpperCase(),
+                dateOuverture: document.getElementById('conteneurDateOuverture').value
+            };
+            const success = await saveToGoogleSheets('Conteneur', data);
+            if (success) this.reset();
+        });
+
+        document.getElementById('bateauForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const data = {
+                nom: document.getElementById('newBateauNom').value.toUpperCase(),
+                dateArrivee: document.getElementById('bateauDateArrivee').value
+            };
+            const success = await saveToGoogleSheets('Bateau', data);
+            if (success) this.reset();
+        });
+    </script>
+</body>
+</html>
